@@ -13,6 +13,9 @@ const StudentProfile = ({ student, classes, subClasses, paymentActivity = [], al
         gender: student.gender,
         class_id: student.class_id,
         sub_class_id: student.sub_class_id,
+        email: student.email || '',
+        phone: student.phone && student.phone !== 'N/A' ? student.phone : '',
+        guardian_phone: student.guardian_phone && student.guardian_phone !== 'N/A' ? student.guardian_phone : '',
     });
 
     const [avatarFile, setAvatarFile] = useState(null);
@@ -37,6 +40,9 @@ const StudentProfile = ({ student, classes, subClasses, paymentActivity = [], al
         fd.append('gender', data.gender);
         fd.append('class_id', data.class_id);
         fd.append('sub_class_id', data.sub_class_id);
+        fd.append('email', data.email);
+        fd.append('phone', data.phone);
+        fd.append('guardian_phone', data.guardian_phone);
         if (avatarFile) {
             fd.append('avatar', avatarFile);
         }
@@ -205,17 +211,38 @@ const StudentProfile = ({ student, classes, subClasses, paymentActivity = [], al
 
                                     <div className="form-group">
                                         <label>Email Address</label>
-                                        <input type="text" value={student.email || 'N/A'} disabled className="disabled-input" />
+                                        <input
+                                            type="email"
+                                            value={data.email}
+                                            onChange={e => setData('email', e.target.value)}
+                                            className={errors.email ? 'error' : ''}
+                                            placeholder="student@example.com"
+                                        />
+                                        {errors.email && <span className="error-msg">{errors.email}</span>}
                                     </div>
 
                                     <div className="form-group">
                                         <label>Student Phone</label>
-                                        <input type="text" value={student.phone || 'N/A'} disabled className="disabled-input" />
+                                        <input
+                                            type="text"
+                                            value={data.phone}
+                                            onChange={e => setData('phone', e.target.value)}
+                                            className={errors.phone ? 'error' : ''}
+                                            placeholder="Student or parent phone"
+                                        />
+                                        {errors.phone && <span className="error-msg">{errors.phone}</span>}
                                     </div>
 
                                     <div className="form-group">
                                         <label>Guardian Phone</label>
-                                        <input type="text" value={student.guardian_phone || 'N/A'} disabled className="disabled-input" />
+                                        <input
+                                            type="text"
+                                            value={data.guardian_phone}
+                                            onChange={e => setData('guardian_phone', e.target.value)}
+                                            className={errors.guardian_phone ? 'error' : ''}
+                                            placeholder="Parent or guardian phone number"
+                                        />
+                                        {errors.guardian_phone && <span className="error-msg">{errors.guardian_phone}</span>}
                                     </div>
                                 </div>
                                 </div>

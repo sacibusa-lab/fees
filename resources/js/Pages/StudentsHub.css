@@ -160,6 +160,33 @@
     text-transform: uppercase;
 }
 
+.students-data-table th.sortable-th {
+    cursor: pointer;
+    user-select: none;
+}
+
+.sortable-th-inner {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.2s ease;
+}
+
+.students-data-table th.sortable-th:hover .sortable-th-inner,
+.sortable-th-inner.active {
+    color: var(--primary);
+}
+
+.sort-icon {
+    opacity: 0.4;
+    transition: opacity 0.2s ease;
+}
+
+.students-data-table th.sortable-th:hover .sort-icon,
+.sortable-th-inner.active .sort-icon {
+    opacity: 1;
+}
+
 .students-data-table td {
     padding: 20px 24px;
     font-size: 0.9rem;

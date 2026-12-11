@@ -53,6 +53,32 @@ class StudentRosterImportTest extends TestCase
         ]);
     }
 
+    public function test_semicolon_delimited_csv_and_byte_order_mark_are_handled(): void
+    {
+        [$user, $institution, $classes, $arms] = $this->createSchoolSetup();
+        $student = $this->createStudent($institution, $classes['JSS 2'], $arms['A']);
+
+        $this->actingAs($user)
+            ->from('/students')
+            ->post('/students/import', [
+                'import_mode' => 'existing',
+                'class_id' => $classes['JSS 1']->id,
+                'sub_class_id' => $arms['B']->id,
+                'file' => UploadedFile::fake()->createWithContent(
+                    'roster.csv',
+                    "\xEF\xBB\xBFFull Name;Admission Number\nStudent One;ADM-001\n"
+                ),
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/students');
+
+        $this->assertDatabaseHas('students', [
+            'id' => $student->id,
+            'class_id' => $classes['JSS 1']->id,
+            'sub_class_id' => $arms['B']->id,
+        ]);
+    }
+
     public function test_excel_rosters_move_existing_student_to_the_uploaded_class_and_arm(): void
     {
         [$user, $institution, $classes, $arms] = $this->createSchoolSetup();

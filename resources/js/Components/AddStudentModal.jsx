@@ -349,7 +349,7 @@ const AddStudentModal = ({ show, onClose, classes = [], subClasses = [] }) => {
                                     <Upload size={32} />
                                 </div>
                                 <span className="upload-text">
-                                    Choose a {activeTab === 'existing' ? 'existing' : 'new'} students file or <span className="highlight-text">Browse</span>
+                                    Choose a file for {activeTab === 'existing' ? 'existing' : 'new'} students or <span className="highlight-text">Browse</span>
                                 </span>
                                 <span className="upload-subtext">Supports CSV, XLS, and XLSX (max 2MB)</span>
                                 {multiData.file && <div className="file-name-tag">{multiData.file.name}</div>}

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Head, Link } from '@inertiajs/react';
 import Layout from '../Components/Layout';
-import { Search, Download, Upload, MoreVertical, Filter, UserPlus, Edit, ExternalLink, Trash2, CreditCard, Wallet } from 'lucide-react';
+import { Search, Download, Upload, MoreVertical, Filter, UserPlus, Edit, ExternalLink, Trash2, CreditCard, Wallet, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
 import PromotionModal from '../Components/PromotionModal';
 import AddStudentModal from '../Components/AddStudentModal';
 import ExportModal from '../Components/ExportModal';
@@ -16,6 +16,7 @@ const StudentsHub = ({ initialStudents = [], initialClasses = [], initialSubClas
     const [classFilter, setClassFilter] = useState('');
     const [subClassFilter, setSubClassFilter] = useState('');
     const [statusFilter, setStatusFilter] = useState('active');
+    const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
 
     // Use initialStudents directly to avoid stale state issues after server-side updates
     const students = initialStudents;
@@ -47,6 +48,41 @@ const StudentsHub = ({ initialStudents = [], initialClasses = [], initialSubClas
 
         return matchesSearch && matchesClass && matchesSubClass && matchesStatus;
     });
+
+    const sortedStudents = sortConfig.key
+        ? [...filteredStudents].sort((a, b) => {
+            const aValue = String(a[sortConfig.key] ?? '');
+            const bValue = String(b[sortConfig.key] ?? '');
+            const result = aValue.localeCompare(bValue, undefined, { numeric: true, sensitivity: 'base' });
+            return sortConfig.direction === 'asc' ? result : -result;
+        })
+        : filteredStudents;
+
+    const handleSort = (key) => {
+        setSortConfig(prev => ({
+            key,
+            direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc'
+        }));
+    };
+
+    const sortableHeader = (label, key) => {
+        const isActive = sortConfig.key === key;
+        const SortIcon = !isActive ? ChevronsUpDown : sortConfig.direction === 'asc' ? ChevronUp : ChevronDown;
+
+        return (
+            <th
+                className="sortable-th"
+                onClick={() => handleSort(key)}
+                aria-sort={isActive ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
+                title={`Sort by ${label}`}
+            >
+                <span className={`sortable-th-inner ${isActive ? 'active' : ''}`}>
+                    {label}
+                    <SortIcon size={14} className="sort-icon" />
+                </span>
+            </th>
+        );
+    };
 
     const getStatusClass = (status) => {
         switch (status?.toLowerCase()) {
@@ -226,9 +262,9 @@ const StudentsHub = ({ initialStudents = [], initialClasses = [], initialSubClas
                                             />
                                         </th>
                                         <th>S/N</th>
-                                        <th>Payer</th>
-                                        <th>Reg Number</th>
-                                        <th>Class</th>
+                                        {sortableHeader('Payer', 'name')}
+                                        {sortableHeader('Reg Number', 'admission_number')}
+                                        {sortableHeader('Class', 'class_name')}
                                         <th>Virtual Account</th>
                                         <th>Phone</th>
                                         <th className="status-col">Status</th>
@@ -236,7 +272,7 @@ const StudentsHub = ({ initialStudents = [], initialClasses = [], initialSubClas
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {filteredStudents.map((student, index) => (
+                                    {sortedStudents.map((student, index) => (
                                         <tr key={student.id} className={selectedStudentIds.includes(student.id) ? 'selected-row' : ''}>
                                             <td className="checkbox-col">
                                                 <input

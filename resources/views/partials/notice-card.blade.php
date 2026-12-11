@@ -29,7 +29,7 @@
                             <td width="40%">
                                 <span class="info-label">Name:</span> {{ strtoupper($notice['student']->name) }}<br>
                                 <span class="info-label">Reg No:</span> {{ $notice['student']->admission_number }}<br>
-                                <span class="info-label">Class:</span> {{ $notice['student']->schoolClass->name ?? 'N/A' }}
+                                <span class="info-label">Class:</span> {{ $notice['student']->schoolClass->name ?? 'N/A' }}{{ $notice['student']->subClass?->name }}
                             </td>
                             <td width="45%">
                                 <span class="info-label">Account No.:</span> <b>{{ $notice['student']->virtualAccount->account_number ?? 'N/A' }}</b><br>

@@ -9,6 +9,7 @@ use App\Models\Fee;
 use App\Models\Session;
 use App\Models\Transaction;
 use App\Models\Alumnus;
+use App\Services\Payment\StudentVirtualAccountService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Auth;
@@ -150,7 +151,7 @@ class BulkOperationsController extends Controller
         ]);
 
         $institutionId = auth()->user()->institution_id;
-        $paystack = app(\App\Services\Payment\PaystackProvider::class);
+        $dvaService = app(StudentVirtualAccountService::class);
 
         $students = Student::whereIn('id', $validated['student_ids'])
             ->where('institution_id', $institutionId)
@@ -162,8 +163,14 @@ class BulkOperationsController extends Controller
 
         foreach ($students as $student) {
             try {
-                $paystack->createVirtualAccount($student);
-                $generated++;
+                $result = $dvaService->generate($student);
+
+                if ($result['status']) {
+                    $generated++;
+                } else {
+                    \Illuminate\Support\Facades\Log::error("DVA generation failed for {$student->id}: {$result['message']}");
+                    $errors++;
+                }
             } catch (\Exception $e) {
                 \Illuminate\Support\Facades\Log::error("DVA generation failed for {$student->id}: " . $e->getMessage());
                 $errors++;

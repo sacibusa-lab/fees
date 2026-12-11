@@ -26,10 +26,10 @@ const EditStudentModal = ({ show, onClose, student, classes = [], subClasses = [
                 gender: student.gender || '',
                 class_id: student.class_id || '',
                 sub_class_id: student.sub_class_id || '',
-                phone: student.phone || '',
+                phone: student.phone && student.phone !== 'N/A' ? student.phone : '',
                 email: student.email || '',
                 guardian_name: student.guardian_name || '',
-                guardian_phone: student.guardian_phone || '',
+                guardian_phone: student.guardian_phone && student.guardian_phone !== 'N/A' ? student.guardian_phone : '',
                 address: student.address || '',
             });
         }

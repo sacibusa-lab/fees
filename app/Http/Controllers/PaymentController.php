@@ -620,7 +620,7 @@ class PaymentController extends Controller
             $studentsQuery->where('sub_class_id', $subClassId);
         }
 
-        $students = $studentsQuery->with(['schoolClass', 'virtualAccount', 'adjustments' => function($q) use ($sessionId, $term) {
+        $students = $studentsQuery->with(['schoolClass', 'subClass', 'virtualAccount', 'adjustments' => function($q) use ($sessionId, $term) {
                 $q->where('session_id', $sessionId)
                   ->where(function($subQ) use ($term) {
                       $subQ->where('term', $term)->orWhereNull('term');

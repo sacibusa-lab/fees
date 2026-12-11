@@ -349,7 +349,7 @@ const PaymentSchedule = ({ sessions = [], classes = [], subClasses = [], fees = 
                                         </div>
                                         <div className="info-item">
                                             <label>Class</label>
-                                            <span>{notice.student.school_class?.name}</span>
+                                            <span>{notice.student.school_class?.name}{notice.student.sub_class?.name}</span>
                                         </div>
                                     </div>
 

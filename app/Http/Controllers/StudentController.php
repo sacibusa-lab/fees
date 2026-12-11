@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Student;
 use App\Models\SchoolClass;
-use App\Models\StudentVirtualAccount;
 use App\Services\Payment\PaystackProvider;
+use App\Services\Payment\StudentVirtualAccountService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Log;
@@ -123,11 +123,11 @@ class StudentController extends Controller
             'gender' => $validated['gender'],
             'class_id' => $validated['class_id'],
             'sub_class_id' => $validated['sub_class_id'],
-            'phone' => $validated['phone'] ?? $student->phone,
-            'email' => $validated['email'] ?? $student->email,
-            'guardian_name' => $validated['guardian_name'] ?? $student->guardian_name,
-            'guardian_phone' => $validated['guardian_phone'] ?? $student->guardian_phone,
-            'address' => $validated['address'] ?? $student->address,
+            'phone' => array_key_exists('phone', $validated) ? $validated['phone'] : $student->phone,
+            'email' => array_key_exists('email', $validated) ? $validated['email'] : $student->email,
+            'guardian_name' => array_key_exists('guardian_name', $validated) ? $validated['guardian_name'] : $student->guardian_name,
+            'guardian_phone' => array_key_exists('guardian_phone', $validated) ? $validated['guardian_phone'] : $student->guardian_phone,
+            'address' => array_key_exists('address', $validated) ? $validated['address'] : $student->address,
         ];
 
         // Handle avatar upload
@@ -272,11 +272,10 @@ class StudentController extends Controller
             ]);
         }
 
-        $reader = IOFactory::createReaderForFile($validated['file']->getPathname());
-        $reader->setReadDataOnly(true);
-        $rows = $reader->load($validated['file']->getPathname())
-            ->getActiveSheet()
-            ->toArray(null, true, true, false);
+        $rows = $this->readImportRows(
+            $validated['file']->getPathname(),
+            $validated['file']->getClientOriginalExtension()
+        );
 
         if (count($rows) < 2) {
             throw ValidationException::withMessages([
@@ -438,6 +437,64 @@ class StudentController extends Controller
         }
 
         return redirect()->back()->with('success', count($createdStudents).' new students added successfully.');
+    }
+
+    /**
+     * Read an uploaded roster file into a zero-based list of rows.
+     */
+    protected function readImportRows(string $path, ?string $extension): array
+    {
+        $extension = strtolower((string) $extension);
+
+        if (in_array($extension, ['csv', 'txt'], true)) {
+            return $this->readCsvRows($path);
+        }
+
+        if (! class_exists(IOFactory::class)) {
+            throw ValidationException::withMessages([
+                'file' => 'Excel file support is unavailable on this server. Save the file as CSV and upload it again.',
+            ]);
+        }
+
+        $reader = IOFactory::createReaderForFile($path);
+        $reader->setReadDataOnly(true);
+
+        return array_values($reader->load($path)->getActiveSheet()->toArray(null, true, true, false));
+    }
+
+    protected function readCsvRows(string $path): array
+    {
+        $handle = fopen($path, 'r');
+
+        if ($handle === false) {
+            throw ValidationException::withMessages([
+                'file' => 'The uploaded file could not be read.',
+            ]);
+        }
+
+        $firstLine = preg_replace('/^\xEF\xBB\xBF/', '', (string) fgets($handle));
+        rewind($handle);
+
+        $delimiter = ',';
+        $bestCount = 0;
+        foreach ([',', ';', "\t", '|'] as $candidate) {
+            $count = substr_count($firstLine, $candidate);
+            if ($count > $bestCount) {
+                $bestCount = $count;
+                $delimiter = $candidate;
+            }
+        }
+
+        $rows = [];
+        while (($row = fgetcsv($handle, 0, $delimiter, '"', '\\')) !== false) {
+            $rows[] = array_map(
+                static fn ($value) => is_string($value) ? preg_replace('/^\xEF\xBB\xBF/', '', $value) : $value,
+                $row
+            );
+        }
+        fclose($handle);
+
+        return $rows;
     }
 
     public function store(Request $request) 
@@ -746,56 +803,7 @@ class StudentController extends Controller
      */
     private function processDvaGeneration(Student $student)
     {
-        $institutionId = $student->institution_id;
-
-        // 1. Resolve Email
-        $email = $student->email;
-        if (!$email) {
-            $portalId = $student->institution->portal_id ?? 'portal';
-            $email = strtolower(str_replace([' ', '/', '\\'], '-', $student->admission_number)) . "@{$portalId}.fees.ng";
-        }
-
-        // 2. Resolve Phone
-        $phone = $student->phone ?? $student->guardian_phone ?? $student->institution->phone ?? '08000000000';
-
-        // Split name
-        $nameParts = explode(' ', $student->name, 2);
-        $firstName = $nameParts[0];
-        $lastName = $nameParts[1] ?? 'Student';
-
-        // 3. Create or Find Paystack Customer
-        $customerResult = $this->paystack->createCustomer([
-            'email' => $email,
-            'first_name' => $firstName,
-            'last_name' => $lastName,
-            'phone' => $phone
-        ]);
-
-        if (!$customerResult['status']) {
-            return ['status' => false, 'message' => $customerResult['message']];
-        }
-
-        $customerCode = $customerResult['customer_code'];
-
-        // 4. Create Dedicated Account (no split code — splitting is handled internally via manual settlement)
-        $dvaResult = $this->paystack->createDedicatedAccount($customerCode);
-
-        if (!$dvaResult['status']) {
-            return ['status' => false, 'message' => $dvaResult['message']];
-        }
-
-        // 6. Store DVA details
-        StudentVirtualAccount::create([
-            'student_id' => $student->id,
-            'institution_id' => $institutionId,
-            'bank_name' => $dvaResult['bank_name'],
-            'account_number' => $dvaResult['account_number'],
-            'account_name' => $dvaResult['account_name'],
-            'customer_code' => $customerCode,
-            'account_slug' => $dvaResult['account_slug']
-        ]);
-
-        return ['status' => true];
+        return app(StudentVirtualAccountService::class)->generate($student);
     }
 
     public function bulkDelete(Request $request)
